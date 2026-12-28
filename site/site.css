@@ -10,7 +10,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #34
 .symbols{position:absolute;height:0;width:0}
 header,nav,footer{display:flex;align-items:center;justify-content:space-between}
 header,footer{height:94px;padding-inline:1vw}
-.brand{font:800 24px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-1.1px;gap:10px}
+.brand{font:800 24px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-1.1px;gap:.32em}
+.brand svg{width:1.6em;height:1.6em;flex:none}
 .brand:hover{text-decoration:none}
 nav{gap:clamp(18px,3vw,46px);font-size:15px;font-weight:600}
 nav a:last-child{padding:10px 17px;border:1.5px solid #273332;border-radius:32px;transition:background .2s}
@@ -64,7 +65,7 @@ footer .brand{font-size:18px;letter-spacing:-.6px}
  .intro{padding-left:11%}.intro p{max-width:94%}.intro br:not(h1 br){display:none}.hero{grid-template-columns:51% 49%}
 }
 @media(max-width:760px){
- body{padding:0 15px}header{height:75px}.brand{font-size:20px;gap:6px}.brand img{width:33px;height:33px}
+ body{padding:0 15px}header{height:75px}.brand{font-size:20px}
  nav{font-size:13px;gap:14px}nav a:last-child{padding:7px 11px;gap:3px}
  .hero{display:flex;flex-direction:column;border-radius:24px;height:auto}
  .intro{padding:42px 18px 0;align-items:center;text-align:center}
