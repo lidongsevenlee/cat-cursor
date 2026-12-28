@@ -25,34 +25,20 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^delivery/(v[0-9]+\.[0-9]+\.[0-9]+)-[0-9]+-[0-9]+$ ]]
           tag=${BASH_REMATCH[1]}
           echo "TAG=$tag" >> "$GITHUB_ENV"
-          cd delivery
-          test "$(wc -l < SHA256SUMS)" -eq 1
-          grep -Eq '^[0-9a-f]{64}  CatCursor-universal\.dmg$' SHA256SUMS
-          sha256sum --check --strict SHA256SUMS
-          python3 - "$tag" <<'PY'
-          from pathlib import Path
-          import sys
-          import xml.etree.ElementTree as ET
-          tag = sys.argv[1]
-          item = ET.parse('appcast.xml').find('./channel/item')
-          ns = '{http://www.andymatuschak.org/xml-namespaces/sparkle}'
-          asset = item.find('enclosure')
-          assert item.findtext(ns + 'shortVersionString') == tag[1:]
-          assert asset.get('url') == f'https://github.com/lidongsevenlee/cat-cursor/releases/download/{tag}/CatCursor-universal.dmg'
-          assert int(asset.get('length')) == Path('CatCursor-universal.dmg').stat().st_size
-          assert asset.get(ns + 'edSignature')
-          PY
+          dmg=$(python3 .github/release_files.py "$tag" delivery)
+          echo "DMG=$dmg" >> "$GITHUB_ENV"
       - name: 发布或验证已有版本
         run: |
           current=$(gh release view --json tagName --jq .tagName)
           if [[ "$current" != "$TAG" ]]; then
             [[ "$(printf '%s\n' "$TAG" "$current" | sort -V | tail -1)" == "$TAG" ]]
+            [[ "$DMG" == "cat-cursor-${TAG#v}.dmg" ]]
             gh release create "$TAG" --target main --latest --title "Cat Cursor $TAG" \
               --notes '适用于 macOS 14 及以上，支持 Apple 芯片和 Intel。在「设置 → 软件更新」管理自动更新。' \
-              delivery/CatCursor-universal.dmg delivery/SHA256SUMS delivery/appcast.xml
+              "delivery/$DMG" delivery/SHA256SUMS delivery/appcast.xml
           fi
-          gh release download "$TAG" -D "$RUNNER_TEMP/check" --pattern CatCursor-universal.dmg --pattern SHA256SUMS --pattern appcast.xml
-          for file in CatCursor-universal.dmg SHA256SUMS appcast.xml; do
+          gh release download "$TAG" -D "$RUNNER_TEMP/check" --pattern "$DMG" --pattern SHA256SUMS --pattern appcast.xml
+          for file in "$DMG" SHA256SUMS appcast.xml; do
             cmp "delivery/$file" "$RUNNER_TEMP/check/$file"
           done
       - name: 刷新下载页并清理本次交付分支

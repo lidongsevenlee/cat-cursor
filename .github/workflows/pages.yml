@@ -2,7 +2,7 @@ name: 发布介绍页和最新版下载
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', '.github/release_files.py', '.github/workflows/pages.yml']
   repository_dispatch:
     types: [published-dmg]
   workflow_dispatch:
@@ -33,11 +33,10 @@ jobs:
           test -f site/index.html
           ! grep -Eiq 'github\.com|github\.io' site/index.html
           tag=$(gh release view --json tagName -q .tagName)
-          gh release download "$tag" --dir site --pattern CatCursor-universal.dmg --pattern SHA256SUMS --pattern appcast.xml
-          cd site
-          grep -Eq '^[0-9a-f]{64}  CatCursor-universal\.dmg$' SHA256SUMS
-          sha256sum --check --strict SHA256SUMS
-          grep -F "/download/$tag/CatCursor-universal.dmg" appcast.xml >/dev/null
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "$tag" --dir "$RUNNER_TEMP/files" \
+            --pattern "cat-cursor-${tag#v}.dmg" --pattern CatCursor-universal.dmg --pattern SHA256SUMS --pattern appcast.xml
+          python3 .github/release_files.py "$tag" "$RUNNER_TEMP/files" --site site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
