@@ -1,0 +1,46 @@
+name: 发布介绍页和最新版下载
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  repository_dispatch:
+    types: [published-dmg]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository_id == '1514528158' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: 核对网页和签名安装包
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f site/index.html
+          ! grep -Eiq 'github\.com|github\.io' site/index.html
+          tag=$(gh release view --json tagName -q .tagName)
+          gh release download "$tag" --dir site --pattern CatCursor-universal.dmg --pattern SHA256SUMS --pattern appcast.xml
+          cd site
+          grep -Eq '^[0-9a-f]{64}  CatCursor-universal\.dmg$' SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+          grep -F "/download/$tag/CatCursor-universal.dmg" appcast.xml >/dev/null
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deploy
